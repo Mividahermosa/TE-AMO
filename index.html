@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Para Mirely — ¿Me perdonas?</title>
+  <style>
+    :root{
+      --bg1:#ff9ab8; --bg2:#ffd8e0; --card:#fff; --accent:#ff4d6d; --soft:#ffdbe6;
+      --glass: rgba(255,255,255,0.6);
+    }
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial;background:linear-gradient(135deg,var(--bg1),var(--bg2));}
+    body{display:flex;align-items:center;justify-content:center;padding:16px}
+
+    .stage{width:100%;max-width:440px;}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.85), rgba(255,255,255,0.95)); border-radius:20px; padding:18px; box-shadow:0 18px 50px rgba(0,0,0,.12); overflow:hidden; position:relative}
+
+    .top{display:flex;align-items:center;gap:14px}
+    .avatar{width:74px;height:74px;border-radius:18px;background:linear-gradient(180deg,#fff,#ffeef4);display:flex;align-items:center;justify-content:center;font-size:40px;box-shadow:0 8px 24px rgba(0,0,0,.08)}
+    .title{flex:1}
+    h1{margin:0;font-size:20px;color:var(--accent)}
+    p.subtitle{margin:4px 0 0;color:#6b6b6b;font-size:13px}
+
+    .center{margin-top:14px}
+    .prompt{font-size:16px;margin:0 0 12px;color:#333}
+
+    .buttons{display:flex;gap:12px;align-items:center;justify-content:center;height:72px;position:relative}
+    .btn{padding:14px 16px;border-radius:14px;border:0;font-weight:700;font-size:16px;min-width:120px;touch-action:manipulation}
+    .yes{background:linear-gradient(90deg,#65f3b1,#1dbd7f);color:#fff;box-shadow:0 8px 22px rgba(29,189,127,.18)}
+    .no{background:linear-gradient(90deg,#ff9a9e,#ff4d6d);color:#fff;position:absolute;left:50%;transform:translateX(-50%);box-shadow:0 8px 22px rgba(255,77,109,.18)}
+
+    /* Decorative floating elements */
+    .bubbles{position:absolute;inset:0;pointer-events:none}
+    .bubble{position:absolute;border-radius:50%;opacity:.12}
+
+    /* overlay for scenes */
+    .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;pointer-events:none}
+    .scene{width:100%;max-width:520px;background:linear-gradient(180deg, #fff, #fff);border-radius:18px;padding:18px;box-shadow:0 22px 60px rgba(0,0,0,.25);text-align:center;pointer-events:auto}
+
+    .typewriter{font-size:15px;line-height:1.4;color:#333;min-height:78px}
+
+    .reasons{display:flex;gap:10px;flex-direction:column;align-items:center;margin-top:12px}
+    .reason{width:92%;background:var(--soft);padding:10px;border-radius:12px;font-weight:600}
+
+    .heart-row{display:flex;gap:12px;justify-content:center;margin-top:10px}
+    .tiny-heart{width:64px;height:64px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:28px;background:linear-gradient(180deg,#fff0fb,#ffe6f3);box-shadow:0 8px 20px rgba(0,0,0,.06)}
+
+    .final{padding:8px;border-radius:12px;margin-top:10px;background:linear-gradient(90deg,#fff0fb,#fffaf4)}
+
+    .footer{margin-top:12px;font-size:12px;color:#8a8a8a;display:flex;justify-content:space-between;align-items:center}
+    .small-btn{background:transparent;border:0;color:var(--accent);font-weight:700}
+
+    /* Responsive tweaks */
+    @media (max-width:420px){ .avatar{width:64px;height:64px;font-size:34px} .buttons{height:88px} }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="card" id="card">
+      <div class="bubbles" aria-hidden id="bubbles"></div>
+
+      <div class="top">
+        <div class="avatar">💌</div>
+        <div class="title">
+          <h1>Mirely — esto es para ti</h1>
+          <p class="subtitle">Toca <strong>No</strong> si quieres ver la sorpresa... (pero no podrás)</p>
+        </div>
+      </div>
+
+      <div class="center">
+        <p class="prompt">¿Me perdonas por todo, <strong>Mirely</strong>?</p>
+
+        <div class="buttons" id="buttons">
+          <button class="btn yes" id="yesBtn">Sí, siempre ❤️</button>
+          <button class="btn no" id="noBtn">No</button>
+        </div>
+
+        <div class="footer">
+          <div>Diseñado con ❤️ para móvil</div>
+          <button class="small-btn" id="replay">Repetir</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scenes (hidden by default) -->
+  <div class="overlay" id="overlay" style="display:none;">
+    <div class="scene" id="scene">
+      <!-- Dynamic content inserted by JS -->
+    </div>
+  </div>
+
+  <script>
+    // ---------- Helpers ----------
+    const noBtn = document.getElementById('noBtn');
+    const yesBtn = document.getElementById('yesBtn');
+    const overlay = document.getElementById('overlay');
+    const scene = document.getElementById('scene');
+    const replay = document.getElementById('replay');
+    const bubbles = document.getElementById('bubbles');
+
+    // Create decorative bubbles/hearts background
+    function makeBubbles(){
+      for(let i=0;i<12;i++){
+        const el = document.createElement('div');
+        el.className='bubble';
+        const size = 60 + Math.random()*120;
+        el.style.width = size+'px'; el.style.height = size+'px';
+        el.style.left = Math.random()*100 + '%';
+        el.style.top = Math.random()*100 + '%';
+        el.style.background = `radial-gradient(circle at 30% 30%, rgba(255,255,255,${0.6+Math.random()*0.2}), rgba(255,200,230,0.06))`;
+        el.style.transform = `translateY(${Math.random()*20}px)`;
+        el.style.opacity = 0.12 + Math.random()*0.12;
+        bubbles.appendChild(el);
+      }
+    }
+    makeBubbles();
+
+    // Make "No" impossible: evade and disappear
+    function evadeNo(e){
+      e.preventDefault();
+      // tiny vanish + teleport
+      noBtn.style.transition = 'transform .18s ease, opacity .2s';
+      noBtn.style.opacity = '0';
+      setTimeout(()=>{
+        const w = 200 + Math.random()*120;
+        const left = (Math.random()*60) - 30; // shift +/- px
+        const transX = left + 'px';
+        const transY = -6 + Math.random()*12 + 'px';
+        noBtn.style.transform = `translate(${transX}, ${transY})`;
+        noBtn.style.opacity = '1';
+      },160);
+    }
+
+    noBtn.addEventListener('click', evadeNo);
+    noBtn.addEventListener('touchstart', evadeNo, {passive:false});
+    noBtn.addEventListener('mouseenter', evadeNo);
+
+    // ---------- Scenes flow ----------
+    yesBtn.addEventListener('click', ()=>{
+      playSequence();
+    });
+
+    function playSequence(){
+      // Show overlay scene
+      overlay.style.display = 'flex';
+      scene.innerHTML = '';
+
+      // Step 1: Typewriter apology
+      const h = document.createElement('h2'); h.textContent = 'Mirely...';
+      h.style.margin='0 0 8px'; h.style.color='var(--accent)'; h.style.fontSize='20px';
+      scene.appendChild(h);
+
+      const tw = document.createElement('div'); tw.className='typewriter'; scene.appendChild(tw);
+
+      const text = `Perdón por todo lo que te hice pasar. A veces no supe cómo decir lo que sentía y te hice daño. Quiero ser mejor. Te amo con todo mi corazón. Toca los corazones para ver por qué te amo.`;
+      typeWriter(tw, text, 25, ()=>{
+        // After typing, reveal interactive hearts
+        showHearts();
+      });
+    }
+
+    function typeWriter(el, txt, speed, cb){
+      el.textContent = '';
+      let i=0;
+      const iv = setInterval(()=>{
+        el.textContent += txt.charAt(i);
+        i++;
+        if(i>=txt.length){ clearInterval(iv); if(cb) cb(); }
+      },speed);
+    }
+
+    function showHearts(){
+      // add reasons and hearts to tap
+      const reasonsWrap = document.createElement('div'); reasonsWrap.className='reasons';
+      const intro = document.createElement('div'); intro.textContent='Aquí hay 3 razones por las que te amo:'; intro.style.color='#555'; intro.style.fontWeight='700'; reasonsWrap.appendChild(intro);
+
+      const heartRow = document.createElement('div'); heartRow.className='heart-row';
+
+      const texts = [
+        'Tu risa ilumina mi día y me da fuerzas.',
+        'Tu bondad y paciencia me enseñan a ser mejor.',
+        'Contigo cada momento se siente como un recuerdo perfecto.'
+      ];
+
+      texts.forEach((t,idx)=>{
+        const hbtn = document.createElement('div'); hbtn.className='tiny-heart'; hbtn.dataset.index=idx; hbtn.innerHTML = '💖';
+        hbtn.addEventListener('click', ()=>{ revealReason(idx, t, hbtn); });
+        heartRow.appendChild(hbtn);
+      });
+
+      reasonsWrap.appendChild(heartRow);
+      scene.appendChild(reasonsWrap);
+
+      // small hint
+      const hint = document.createElement('div'); hint.className='final'; hint.innerHTML = 'Toca cada corazón para descubrir una razón. Después, un regalo final aparecerá.'; scene.appendChild(hint);
+    }
+
+    function revealReason(i, text, heartEl){
+      // animate the heart
+      heartEl.animate([{transform:'scale(1)'},{transform:'scale(1.2)'},{transform:'scale(1)'}],{duration:380,iterations:1});
+      // show toast with reason
+      const toast = document.createElement('div'); toast.className='reason'; toast.textContent = text;
+      scene.appendChild(toast);
+
+      // mark collected
+      heartEl.style.opacity = '0.4'; heartEl.style.pointerEvents='none';
+
+      // if all collected, show final message
+      const collected = Array.from(document.querySelectorAll('.tiny-heart')).filter(h=>h.style.pointerEvents==='none').length;
+      if(collected>=3){
+        setTimeout(showFinalSurprise,800);
+      }
+    }
+
+    function showFinalSurprise(){
+      // Clear small items and show big loving message + confetti
+      scene.innerHTML = '';
+      const big = document.createElement('div'); big.style.padding='6px';
+      big.innerHTML = `
+        <div style="font-size:42px;margin-bottom:8px">💘</div>
+        <h2 style="color:var(--accent);margin:0 0 8px">Gracias, Mirely</h2>
+        <p style="color:#444;line-height:1.5">Gracias por escucharme, por tus abrazos, por tus risas. Prometo esforzarme cada día para cuidarte y hacerte feliz. Eres mi todo. ¿Quieres ser mi compañera para siempre?</p>
+      `;
+      scene.appendChild(big);
+
+      const actions = document.createElement('div'); actions.style.marginTop='14px'; actions.style.display='flex'; actions.style.gap='10px'; actions.style.justifyContent='center';
+      const yes = document.createElement('button'); yes.className='btn yes'; yes.textContent='Sí, para siempre ❤️';
+      const close = document.createElement('button'); close.className='btn'; close.textContent='Cerrar'; close.style.background='linear-gradient(90deg,#eee,#ddd)';
+      actions.appendChild(yes); actions.appendChild(close);
+      scene.appendChild(actions);
+
+      yes.addEventListener('click', ()=>{
+        scene.innerHTML = `<div style="font-size:36px">🎉</div><h2 style='color:var(--accent)'>¡Me hiciste el hombre más feliz!</h2><p style='color:#444'>Te amo, Mirely. Gracias por decir que sí.</p>`;
+        startConfetti();
+      });
+
+      close.addEventListener('click', closeOverlay);
+
+      // allow replay
+      const replayBtn = document.createElement('div'); replayBtn.style.marginTop='14px'; replayBtn.innerHTML = '<button class="small-btn" id="replay2">Repetir</button>';
+      scene.appendChild(replayBtn);
+      const r2 = document.getElementById('replay2'); r2.addEventListener('click', ()=>{ closeOverlay(); setTimeout(()=>playSequence(),220); });
+    }
+
+    function closeOverlay(){ overlay.style.display='none'; scene.innerHTML=''; }
+
+    // simple confetti using emojis
+    function startConfetti(){
+      for(let i=0;i<30;i++){
+        const el = document.createElement('div'); el.textContent = ['💖','💞','💘','🌟'][Math.floor(Math.random()*4)];
+        el.style.position='fixed'; el.style.left = (20 + Math.random()*60) + '%'; el.style.top='-10px'; el.style.fontSize = (12 + Math.random()*36) + 'px'; el.style.pointerEvents='none';
+        document.body.appendChild(el);
+        const dur = 2000 + Math.random()*1800;
+        el.animate([{transform:'translateY(0)',opacity:1},{transform:'translateY(120vh)',opacity:0}],{duration:dur,iterations:1,easing:'cubic-bezier(.2,.8,.2,1)'});
+        setTimeout(()=>el.remove(),dur+80);
+      }
+    }
+
+    // replay control
+    replay.addEventListener('click', ()=>{ playSequence(); });
+
+    // small accessibility: allow closing with back area click
+    overlay.addEventListener('click', (e)=>{ if(e.target===overlay) closeOverlay(); });
+
+    // Prevent zoom on double tap for mobile
+    let lastTouch = 0;
+    document.addEventListener('touchend', function (event) {
+      const now = Date.now();
+      if (now - lastTouch <= 300) {
+        event.preventDefault();
+      }
+      lastTouch = now;
+    }, false);
+  </script>
+</body>
+</html>
